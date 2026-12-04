@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ "main", "master" ]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -40,3 +42,11 @@ jobs:
         with:
           name: Robodel-APK
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish the APK on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(ls Robodel_Android_*.zip | sort -V | tail -1 | sed 's/Robodel_Android_//;s/\.zip//')
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk "Robodel_${ver}.apk"
+          gh release delete "v${ver}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v${ver}" "Robodel_${ver}.apk" --title "Robodel ${ver}" --notes "Debug APK. Uninstall the old Robodel first, then install this file." --latest
